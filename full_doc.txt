@@ -1,0 +1,15 @@
+---------
+deactivate
+
+# Create and activate a Python 3.12 environment using Conda
+conda create -n amaranth_env python=3.12 -y
+conda activate amaranth_env
+
+# Install Amaranth (with its built-in Yosys) and cocotb
+pip install "amaranth[builtin-yosys]" cocotb pytest
+
+
+--- running --
+
+python3 counter.py
+python3 test_counter.py
