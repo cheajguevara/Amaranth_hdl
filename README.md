@@ -1,5 +1,6 @@
 <img src="docs/figures/china_flag_waving.gif" alt="Flag of China" width="120">
 
+阿杰·库马尔·达什与吉特哈布代码助手合作开发了此设计，仍需进一步研究。 AJAY DASH 🎸 ✈️ ❤️ 😴 😴
 ---
 
 # Amaranth HDL Up Counter
