@@ -18,6 +18,9 @@ results.xml
 up_counter.v
 # build/
 
+# FIR filter generated plots
+FIR_FILTER/*_result.png
+
 # OS & Editor Files
 .DS_Store
 Thumbs.db
