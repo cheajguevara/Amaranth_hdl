@@ -1,0 +1,89 @@
+========================================================================
+HOW A 3-TAP DIGITAL FIR FILTER WIPES OUT NOISE (HAND-CALCULATED EXAMPLE)
+========================================================================
+
+Let's use a simple 3-tap filter with weights b0 = 1, b1 = 2, b2 = 1 
+(scaled by 4) to watch a steady signal of 100 stay at 100 while fast 
++20 / -20 noise gets wiped out.
+
+Think of this mini-filter as a weighted average where the middle sample 
+counts twice as much as the two outer samples:
+
+            (1 x Newest) + (2 x Middle) + (1 x Oldest)
+  Output = --------------------------------------------
+                                4
+
+(Dividing by 4 at the end is the exact same trick as our ">> 11" 
+bit-shift in Amaranth -- it keeps the output at the same volume!)
+
+------------------------------------------------------------------------
+1. CREATING OUR TEST INPUT SIGNAL
+------------------------------------------------------------------------
+Imagine our clean slow signal is sitting steady at 100.
+Now, high-frequency noise jumps up and down every single clock cycle:
++20, -20, +20, -20, +20...
+
+When we add them together, here are the 5 noisy numbers entering our 
+chip one by one:
+
+  Clock 1:  100 + 20  =  120
+  Clock 2:  100 - 20  =   80
+  Clock 3:  100 + 20  =  120
+  Clock 4:  100 - 20  =   80
+  Clock 5:  100 + 20  =  120
+
+Notice how wildly the input is bouncing between 120 and 80 (a massive 
+40-point zig-zag!).
+
+------------------------------------------------------------------------
+2. WATCHING THE FILTER WORK CLOCK-BY-CLOCK
+------------------------------------------------------------------------
+As each number enters the shift register (tap_0, tap_1, tap_2), the 
+filter multiplies them by, adds them up, and divides by 4:
+
+* Clock 3 (Memory is now full:)
+  - Multiply : (1 x 120) + (2 x 80) + (1 x 120)
+  - Add      : 120 + 160 + 120 = 400
+  - Divide   : 400 / 4 = 100
+
+* Clock 4 (New 80 enters, shifting memory to)
+  - Multiply : (1 x 80) + (2 x 120) + (1 x 80)
+  - Add      : 80 + 240 + 80 = 400
+  - Divide   : 400 / 4 = 100
+
+* Clock 5 (New 120 enters, shifting memory to)
+  - Multiply : (1 x 120) + (2 x 80) + (1 x 120)
+  - Add      : 120 + 160 + 120 = 400
+  - Divide   : 400 / 4 = 100
+
+------------------------------------------------------------------------
+3. WHY DID THE NOISE VANISH COMPLETELY?
+------------------------------------------------------------------------
+Look at just the noise pieces inside Clock 3's math:
+
+  (1 x +20) + (2 x -20) + (1 x +20)  =  +20 - 40 + 20  =  0
+
+Because the middle weight (2) is equal to the sum of the two outer 
+weights (1 + 1), a negative dip in the middle (-20 x 2 = -40) perfectly 
+cancels out the two positive spikes on the edges (+20 + 20 = +40).
+
+Meanwhile, the steady 100 underneath gets multiplied by (1 + 2 + 1) = 4, 
+and when we divide by 4 at the end, 100 comes out completely untouched -- 
+turning a jagged [120, 80, 120, 80] input into a rock-solid [100, 100, 100] 
+output!
+
+In your 15-tap Amaranth filter [4, 10, 29 ... 369 ... 29, 10, 4], the 
+exact same cancellation happens across 15 samples instead of 3, allowing 
+it to erase a wide range of fast frequencies instead of just one.
+========================================================================
+
+python3 mini_fir.py
+
+Clock | Input | Memory [tap0, tap1, tap2] | Raw Sum | Output (Sum >> 2)
+--------------------------------------------------------------------------
+   1  |  120  |     [120,   0,   0]     |     0   |          0
+   2  |   80  |     [ 80, 120,   0]     |   120   |         30
+   3  |  120  |     [120,  80, 120]     |   320   |         80
+   4  |   80  |     [ 80, 120,  80]     |   400   |        100
+   5  |  120  |     [120,  80, 120]     |   400   |        100
+   6  |   80  |     [ 80, 120,  80]     |   400   |        100

@@ -1,0 +1,18 @@
+# 1. Update apt and install Python venv + GTKWave (optional waveform viewer)
+sudo apt update
+sudo apt install -y python3-venv python3-pip gtkwave
+
+# 2. Create a project folder and enter it
+cd /mnt/f/ARM_EXP/Amaranth_hdl/FIR_FILTER
+
+# 3. Create and activate a Python virtual environment
+python3 -m venv venv
+source venv/bin/activate
+
+# 4. Install Amaranth HDL, SciPy, NumPy, and Matplotlib
+pip install amaranth numpy scipy matplotlib
+pip install amaranth-yosys
+python3 run_filter.py
+
+or python3 mini_fir.py
+
